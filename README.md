@@ -38,7 +38,6 @@
 - [📝 永久记忆与主动话题](#-永久记忆与主动话题)
 - [🔧 配置说明](#-配置说明)
 - [📂 项目结构](#-项目结构)
-- [🤝 贡献指南](#-贡献指南)
 - [📄 许可证](#-许可证)
 - [🙏 致谢](#-致谢)
 
@@ -1083,7 +1082,9 @@ tgbot/
 │   ├── handlers/
 │   │   ├── commands.py          # 通用命令（/start /help /settings /lm /av /voteban /compact）
 │   │   ├── admin.py             # 管理命令（授权、群规、审核、封禁、raidguard、TTS 等）
+│   │   ├── admin_extras.py      # 扩展管理命令（/d /w /mute <id> /ban <id>）
 │   │   ├── membership.py        # 入群 / 离群事件（筛查、验证）
+│   │   ├── follow_gate.py       # 新人强制关注频道门禁（超时踢出、多次失败拉黑）
 │   │   └── group.py             # 群消息主流程（审核 → 决策 → 回复）
 │   ├── middlewares/
 │   │   ├── db.py                # 数据库会话注入
@@ -1091,14 +1092,18 @@ tgbot/
 │   │   ├── global_ban.py        # 全局封禁拦截（外层）
 │   │   ├── member_roster.py     # 成员名单维护（外层，供巡检）
 │   │   ├── update_dedup.py      # 更新去重
+│   │   ├── command_moderation.py# 命令副作用前先过审核
 │   │   └── verification_gate.py # 验证闸门（拦截抢跑消息）
 │   ├── services/
 │   │   ├── llm.py               # LLM 调用封装（LiteLLM + fallback + 流式合并）
 │   │   ├── decision.py          # 决策引擎（skip / casual）
 │   │   ├── moderation.py        # 内容审核（置信度分级）
+│   │   ├── moderation_input.py  # 审核输入构建
+│   │   ├── moderation_revision.py # 审核规则修订
 │   │   ├── manage_intent.py     # 管理意图路由
 │   │   ├── memory.py            # 分层记忆（500 条热窗口 + 原文档案 + 渐进召回）
-│   │   ├── archive_vector.py     # SQLite 原文档案向量索引与语义召回
+│   │   ├── memory_holder.py     # 记忆持有与生命周期
+│   │   ├── archive_vector.py    # SQLite 原文档案向量索引与语义召回
 │   │   ├── recent_messages.py   # 近期消息缓冲（抢跑消息追溯）
 │   │   ├── reply_mode.py        # 回复模式选择（reply / message）
 │   │   ├── reply_output.py      # 回复解析与输出
@@ -1119,6 +1124,7 @@ tgbot/
 │   │   ├── bot_screening.py     # 其他 bot 的消息审核与白名单
 │   │   ├── notification_pins.py # 通知置顶与持久化取消
 │   │   ├── telegram_cleanup.py  # 消息删除任务队列
+│   │   ├── telegram_group_errors.py # 群组错误分类处理
 │   │   ├── keyword_reply.py     # 关键词回复
 │   │   ├── scheduled_messages.py# 定时消息
 │   │   ├── message_templates.py # 消息模板与内联按钮
@@ -1151,7 +1157,7 @@ tgbot/
 │   │       ├── movie_info.py / api_model_query.py / doubao_tts.py
 │   │       └── mihomo_doc.py / routeros_doc.py
 │   ├── db/
-│   │   ├── models.py            # ORM 模型（32 张表）
+│   │   ├── models.py            # ORM 模型（35 张表）
 │   │   ├── engine.py            # 数据库引擎与迁移
 │   │   └── sqlite_session.py    # SQLite 并发处理
 │   ├── utils/
@@ -1168,46 +1174,21 @@ tgbot/
 │   └── web/
 │       ├── settings_api.py      # 设置中心 REST API
 │       ├── auth.py              # Mini App initData 鉴权
-│       └── static/              # 设置中心前端页面
-├── prompt/                      # 各模块提示词（Markdown）
-│   ├── persona.md               # 人设
-│   ├── decision.md              # 决策提示词
-│   ├── moderation.md            # 审核提示词（含置信度）
-│   ├── skill_tools_v2.md        # 技能系统提示词
-│   ├── manage_intent.md         # 管理意图路由
-│   ├── reply_mode.md            # 回复模式
-│   ├── sticker_decision.md      # 贴纸决策
-│   ├── proactive_topic.md       # 主动话题
-│   ├── style_distill.md         # 风格蒸馏
-│   ├── compress.md              # 上下文压缩
-│   └── casual.md                # 闲聊
-├── tests/                       # 测试（unittest）
+│       └── static/              # 设置中心前端（index.html / app.js / styles.css / lucide）
+├── assets/sponsors/             # 赞助商 Logo（po0.svg / rfchost.svg）
+├── ad-keywords.txt              # 广告关键词词库
 ├── config.toml                  # 旧版本一次性迁移输入，导入后忽略
 ├── .env.example                 # 最小启动配置模板
 ├── pyproject.toml
 ├── uv.lock / requirements.lock  # 锁定依赖
 ├── Dockerfile
 ├── docker-compose.yml
-└── start.py                     # 一键启动脚本
-```
-
-运行测试：
-
-```bash
-python -m unittest discover -s tests
+├── .gitignore / .dockerignore
+├── LICENSE                      # MIT
+└── README.md
 ```
 
 ---
-
-## 🤝 贡献指南
-
-欢迎任何形式的贡献！如果你有好的想法或发现了 Bug，请随时提交 Pull Request 或创建 Issue。
-
-- 源码仓库：[Crack22/tgbot](https://github.com/Crack22/tgbot)
-- 开发者：[@xunuoban_bot](https://t.me/xunuoban_bot)
-- 联系方式：[@xunuo1_bot](https://t.me/xunuo1_bot)
-
-提交代码前请确保测试通过：`python -m unittest discover -s tests`
 
 ## 📄 许可证
 
