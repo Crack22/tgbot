@@ -32,7 +32,6 @@ CHANNEL = "@FLLJCcom"
 CHANNEL_URL = "https://t.me/FLLJCcom"
 GATED_GROUPS = {-1004364443018}  # Ferrari 交流群
 TIMEOUT_SECONDS = 180
-EPHEMERAL_SECONDS = 90
 MAX_FAILS = 3
 _FAIL_FILE = pathlib.Path("data/follow_fails.json")
 
@@ -53,7 +52,7 @@ _UNMUTE = ChatPermissions(
     can_invite_users=True, can_pin_messages=True, can_manage_topics=True,
 )
 
-# (group_id, user_id) -> public prompt message id (0 = ephemeral only so far)
+# (group_id, user_id) -> public prompt message id
 _PENDING: dict[tuple[int, int], int] = {}
 _DEADLINE: dict[tuple[int, int], float] = {}
 
@@ -151,36 +150,9 @@ def _deadline_text(group_id: int, user_id: int) -> str:
     return f"请在 {clock} 前完成验证，未验证将移出群聊，可重新进群再次验证"
 
 
-async def _send_ephemeral(bot, group_id: int, user_id: int, text: str, keyboard) -> bool:
-    """Send a message only the newcomer can see (Bot API ephemeral messages)."""
-    import os
-    import aiohttp
-    payload = {
-        "chat_id": group_id,
-        "text": text,
-        "parse_mode": "HTML",
-        "reply_markup": keyboard.model_dump(exclude_none=True),
-        "ephemeral_message_parameters": {"receiver_user_id": user_id},
-    }
-    proxy = os.environ.get("https_proxy") or os.environ.get("HTTPS_PROXY")
+async def _send_public(bot, group_id: int, user) -> None:
+    """Post the verification prompt publicly, visible to everyone."""
     try:
-        async with aiohttp.ClientSession() as http:
-            async with http.post(
-                f"https://api.telegram.org/bot{bot.token}/sendMessage",
-                json=payload, proxy=proxy,
-                timeout=aiohttp.ClientTimeout(total=15),
-            ) as resp:
-                data = await resp.json()
-                return bool(data.get("ok"))
-    except Exception:
-        return False
-
-
-async def _fallback_now(bot, group_id: int, user) -> None:
-    global EPHEMERAL_SECONDS
-    saved = EPHEMERAL_SECONDS
-    try:
-        # reuse public prompt logic without the wait
         keyboard = InlineKeyboardMarkup(inline_keyboard=[
             [InlineKeyboardButton(text="📢 关注频道", url=CHANNEL_URL)],
             [InlineKeyboardButton(text="✅ 我已关注", callback_data=f"followcheck:{user.id}")],
@@ -228,32 +200,6 @@ async def _countdown(bot, group_id: int, user) -> None:
             return
 
 
-async def _fallback_public(bot, group_id: int, user) -> None:
-    """After 90s without passing, post the public prompt with admin-pass."""
-    await asyncio.sleep(EPHEMERAL_SECONDS)
-    if _PENDING.get((group_id, user.id), None) is None:
-        return  # already passed
-    if await _is_following(bot, user.id):
-        return  # timeout handler will unmute
-    keyboard = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="📢 关注频道", url=CHANNEL_URL)],
-        [InlineKeyboardButton(text="✅ 我已关注", callback_data=f"followcheck:{user.id}")],
-        [InlineKeyboardButton(text="🛡️ 管理员通过", callback_data=f"followpass:{user.id}")],
-    ])
-    try:
-        sent = await bot.send_message(
-            group_id,
-            f'<a href="tg://user?id={user.id}">{user.full_name}</a> '
-            "欢迎加入！请先关注我们的频道，关注后点「我已关注」即可发言"
-            f"（{_deadline_text(group_id, user.id)}）。",
-            parse_mode="HTML",
-            reply_markup=keyboard,
-        )
-        if (group_id, user.id) in _PENDING:
-            _PENDING[(group_id, user.id)] = sent.message_id
-    except Exception:
-        pass
-
 @router.chat_member(
     ChatMemberUpdatedFilter(member_status_changed=IS_NOT_MEMBER >> IS_MEMBER)
 )
@@ -274,25 +220,11 @@ async def on_member_join(
         )
     except Exception:
         raise SkipHandler
-    keyboard = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="📢 关注频道", url=CHANNEL_URL)],
-        [InlineKeyboardButton(text="✅ 我已关注", callback_data=f"followcheck:{user.id}")],
-    ])
     _PENDING[(event.chat.id, user.id)] = 0
     _DEADLINE[(event.chat.id, user.id)] = time.time() + TIMEOUT_SECONDS
-    sent_ok = await _send_ephemeral(
-        event.bot, event.chat.id, user.id,
-        f'<a href="tg://user?id={user.id}">{user.full_name}</a> '
-        "欢迎加入！请先关注我们的频道，关注后点「我已关注」即可发言"
-        f"（{_deadline_text(event.chat.id, user.id)}）。这条只有你能看到。",
-        keyboard,
-    )
     asyncio.create_task(_timeout(event.bot, session_factory, event.chat.id, user.id))
-    if sent_ok:
-        asyncio.create_task(_fallback_public(event.bot, event.chat.id, user))
-    else:
-        # Ephemeral failed: public prompt right away.
-        asyncio.create_task(_fallback_now(event.bot, event.chat.id, user))
+    # Public prompt right away, visible to everyone.
+    asyncio.create_task(_send_public(event.bot, event.chat.id, user))
     raise SkipHandler
 
 
