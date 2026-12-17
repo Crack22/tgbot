@@ -1175,6 +1175,18 @@ tgbot/
 │       ├── settings_api.py      # 设置中心 REST API
 │       ├── auth.py              # Mini App initData 鉴权
 │       └── static/              # 设置中心前端（index.html / app.js / styles.css / lucide）
+├── prompt/                      # 各模块提示词（Markdown，可在 Mini App 在线编辑）
+│   ├── persona.md               # 人设
+│   ├── decision.md              # 决策提示词
+│   ├── moderation.md            # 审核提示词（含置信度）
+│   ├── skill_tools_v2.md        # 技能系统提示词
+│   ├── manage_intent.md         # 管理意图路由
+│   ├── reply_mode.md            # 回复模式
+│   ├── sticker_decision.md      # 贴纸决策
+│   ├── proactive_topic.md       # 主动话题
+│   ├── style_distill.md         # 风格蒸馏
+│   ├── compress.md              # 上下文压缩
+│   └── casual.md                # 闲聊
 ├── assets/sponsors/             # 赞助商 Logo（po0.svg / rfchost.svg）
 ├── ad-keywords.txt              # 广告关键词词库
 ├── config.toml                  # 旧版本一次性迁移输入，导入后忽略
@@ -1183,6 +1195,7 @@ tgbot/
 ├── uv.lock / requirements.lock  # 锁定依赖
 ├── Dockerfile
 ├── docker-compose.yml
+├── start.py                     # 一键启动脚本
 ├── .gitignore / .dockerignore
 ├── LICENSE                      # MIT
 └── README.md
