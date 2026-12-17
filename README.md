@@ -1206,14 +1206,6 @@ tgbot/
 
 ---
 
-<p align="center">
-  如果这个项目对你有帮助，请给个 Star ⭐️
-</p>
-<p align="center">
-  <a href="https://www.star-history.com/#Crack22/tgbot&type=date&legend=bottom-right">
-    <img src="https://api.star-history.com/svg?repos=Crack22/tgbot&type=date&legend=bottom-right" alt="Star History Chart">
-  </a>
-</p>
 
 ---
 
