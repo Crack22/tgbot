@@ -1084,7 +1084,6 @@ tgbot/
 │   │   ├── admin.py             # 管理命令（授权、群规、审核、封禁、raidguard、TTS 等）
 │   │   ├── admin_extras.py      # 扩展管理命令（/d /w /mute <id> /ban <id>）
 │   │   ├── membership.py        # 入群 / 离群事件（筛查、验证）
-│   │   ├── follow_gate.py       # 新人强制关注频道门禁（超时踢出、多次失败拉黑）
 │   │   └── group.py             # 群消息主流程（审核 → 决策 → 回复）
 │   ├── middlewares/
 │   │   ├── db.py                # 数据库会话注入
@@ -1187,7 +1186,6 @@ tgbot/
 │   ├── style_distill.md         # 风格蒸馏
 │   ├── compress.md              # 上下文压缩
 │   └── casual.md                # 闲聊
-├── assets/sponsors/             # 赞助商 Logo（po0.svg / rfchost.svg）
 ├── ad-keywords.txt              # 广告关键词词库
 ├── config.toml                  # 旧版本一次性迁移输入，导入后忽略
 ├── .env.example                 # 最小启动配置模板
